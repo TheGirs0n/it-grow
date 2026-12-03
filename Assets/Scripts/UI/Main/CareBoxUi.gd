@@ -53,14 +53,13 @@ func set_only_enabled(care_type: GlobalEnums.PLANT_CARE_TYPE) -> void:
 	rake_ui.input_pickable = care_type == GlobalEnums.PLANT_CARE_TYPE.RAKE
 
 
-## Экранная позиция инструмента — обучение наводит на неё стрелку-подсказку
-func get_item_screen_position(care_type: GlobalEnums.PLANT_CARE_TYPE) -> Vector2:
-	var item: Node2D
+## Инструмент ухода нужного типа — обучение наводит на него стрелку-подсказку
+func get_item(care_type: GlobalEnums.PLANT_CARE_TYPE) -> CareBoxItem:
 	match care_type:
 		GlobalEnums.PLANT_CARE_TYPE.FERTILIZER:
-			item = fertilizer_ui
+			return fertilizer_ui
 		GlobalEnums.PLANT_CARE_TYPE.RAKE:
-			item = rake_ui
+			return rake_ui
 		GlobalEnums.PLANT_CARE_TYPE.WATERING_CAN:
-			item = watering_can_ui
-	return item.get_global_transform_with_canvas().origin
+			return watering_can_ui
+	return null

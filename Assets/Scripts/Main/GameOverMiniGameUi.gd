@@ -16,8 +16,8 @@ class_name GameOverMiniGameUI
 @export var less_than_button: TextureButton
 
 @export_group("Next Stage Button")
-@export var next_stage: Button
-@export var exit_button: Button
+@export var next_stage: BaseButton
+@export var exit_button: BaseButton
 
 @export_group("Dice Value")
 @export var dice_number_text: RichTextLabel
@@ -37,9 +37,18 @@ func _ready() -> void:
 	prepare_mini_game()
 
 
+func button_hovered() -> void:
+	if not GlobalAudio.button_hovered.playing:
+		GlobalAudio.play_button_hover()
+
+
+func _show_target_number() -> void:
+	number_next.text = "%s %d" % [tr("UI_MINIGAME_TARGET"), current_number]
+
+
 func prepare_mini_game() -> void:
 	current_number = randi_range(5, 9)
-	number_next.text = str(current_number)
+	_show_target_number()
 
 	more_than_button.show()
 	equal_button.show()
@@ -58,7 +67,7 @@ func prepare_mini_game() -> void:
 
 func reset_mini_game() -> void:
 	current_number = randi_range(5, 9)
-	number_next.text = str(current_number)
+	_show_target_number()
 	current_round += 1
 	dice_number_text.text = ""
 
@@ -170,7 +179,8 @@ func _on_timer_timeout() -> void:
 
 
 func _on_exit_minigame_button_pressed() -> void:
-	EventBus.game_continued.emit()
+	# GameManager снимает паузу дерева, которую поставил перед мини-игрой
+	EventBus.game_continue_requested.emit()
 	# FIX: было attempts_updated.emit(0) — неверно, устанавливало счётчик в 0
 	# Теперь эмитим сигнал, GameManager сам вызовет increase_current_attempts()
 	EventBus.attempts_increase_requested.emit()

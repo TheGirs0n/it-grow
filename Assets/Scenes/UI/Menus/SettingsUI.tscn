@@ -22,7 +22,9 @@ texture = ExtResource("6_ea1xn")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_165ny"]
 
-[node name="SettingsUi" type="Control" unique_id=936939857 node_paths=PackedStringArray("master_slider", "sfx_slider", "music_slider", "master_mute_button", "sfx_mute_button", "music_mute_button", "master_volume_text", "sfx_volume_text", "music_volume_text", "display_tab_bar", "current_window_mode_text", "current_resolution_mode_text", "apply_button", "restore_defaults_button")]
+[sub_resource type="ButtonGroup" id="ButtonGroup_language"]
+
+[node name="SettingsUi" type="Control" unique_id=936939857 node_paths=PackedStringArray("master_slider", "sfx_slider", "music_slider", "master_mute_button", "sfx_mute_button", "music_mute_button", "master_volume_text", "sfx_volume_text", "music_volume_text", "display_tab_bar", "current_window_mode_text", "current_resolution_mode_text", "english_button", "russian_button", "apply_button", "restore_defaults_button")]
 process_mode = 3
 layout_mode = 3
 anchors_preset = 15
@@ -45,6 +47,8 @@ current_window_mode_text = NodePath("TabContainer/UI_SETTINGS_DISPLAY_BAR_NAME/M
 current_resolution_mode_text = NodePath("TabContainer/UI_SETTINGS_DISPLAY_BAR_NAME/MarginContainer/VBoxContainer/ResolutionMode/CurrentMode")
 array_window_mode = Array[String](["UI_SETTINGS_BAR_DISPLAY_WINDOW_FIRST", "UI_SETTINGS_BAR_DISPLAY_WINDOW_SECOND"])
 array_resolution_mode = Array[String](["1280 x 720", "1366 x 768", "1600 x 900", "1920 x 1080", "2560 x 1440"])
+english_button = NodePath("TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/EnglishButton")
+russian_button = NodePath("TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/RussianButton")
 apply_button = NodePath("ButtonsContainer/ApplySettings")
 restore_defaults_button = NodePath("ButtonsContainer/RestoreDefaults")
 
@@ -68,10 +72,9 @@ anchor_right = 0.85
 anchor_bottom = 0.7
 theme_override_fonts/font = ExtResource("2_lcmdv")
 tab_alignment = 1
-current_tab = 2
+current_tab = 0
 
 [node name="UI_SETTINGS_SOUND_BAR_NAME" type="TabBar" parent="TabContainer" unique_id=633709512]
-visible = false
 layout_mode = 2
 metadata/_tab_index = 0
 
@@ -351,29 +354,75 @@ ignore_texture_size = true
 stretch_mode = 5
 
 [node name="UI_SETTINGS_LANGUAGE_BAR_NAME" type="TabBar" parent="TabContainer" unique_id=1501630538]
+visible = false
 layout_mode = 2
 metadata/_tab_index = 2
 
 [node name="HBoxContainer" type="HBoxContainer" parent="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME" unique_id=472136465]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.1
+anchor_top = 0.3
+anchor_right = 0.9
+anchor_bottom = 0.7
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="EnglishButton" type="TextureButton" parent="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer" unique_id=505106196]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+action_mode = 0
+button_group = SubResource("ButtonGroup_language")
+texture_normal = ExtResource("7_fv6cf")
+texture_pressed = ExtResource("8_ea1xn")
+texture_hover = ExtResource("9_165ny")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="RichTextLabel" type="RichTextLabel" parent="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/EnglishButton"]
+auto_translate_mode = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-alignment = 1
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("2_lcmdv")
+bbcode_enabled = true
+text = "ENGLISH"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="VBoxContainer" type="TextureButton" parent="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer" unique_id=505106196]
+[node name="RussianButton" type="TextureButton" parent="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer" unique_id=1172207652]
 layout_mode = 2
 size_flags_horizontal = 3
+toggle_mode = true
 action_mode = 0
+button_group = SubResource("ButtonGroup_language")
+texture_normal = ExtResource("7_fv6cf")
+texture_pressed = ExtResource("8_ea1xn")
+texture_hover = ExtResource("9_165ny")
+ignore_texture_size = true
 stretch_mode = 5
 
-[node name="VBoxContainer2" type="TextureButton" parent="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer" unique_id=1172207652]
-layout_mode = 2
-size_flags_horizontal = 3
-action_mode = 0
-stretch_mode = 5
+[node name="RichTextLabel" type="RichTextLabel" parent="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/RussianButton"]
+auto_translate_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("2_lcmdv")
+bbcode_enabled = true
+text = "РУССКИЙ"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ButtonsContainer" type="HBoxContainer" parent="." unique_id=1847004852]
 layout_mode = 1
@@ -488,8 +537,10 @@ vertical_alignment = 1
 [connection signal="pressed" from="TabContainer/UI_SETTINGS_DISPLAY_BAR_NAME/MarginContainer/VBoxContainer/WindowMode/RightButton" to="." method="on_increase_window_mode"]
 [connection signal="pressed" from="TabContainer/UI_SETTINGS_DISPLAY_BAR_NAME/MarginContainer/VBoxContainer/ResolutionMode/LeftButton" to="." method="on_decrease_resolution_mode"]
 [connection signal="pressed" from="TabContainer/UI_SETTINGS_DISPLAY_BAR_NAME/MarginContainer/VBoxContainer/ResolutionMode/RightButton" to="." method="on_increase_resolution_mode"]
-[connection signal="pressed" from="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/VBoxContainer" to="." method="_on_en_language_pressed"]
-[connection signal="pressed" from="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/VBoxContainer2" to="." method="_on_ru_language_pressed"]
+[connection signal="mouse_entered" from="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/EnglishButton" to="." method="button_hovered"]
+[connection signal="pressed" from="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/EnglishButton" to="." method="_on_en_language_pressed"]
+[connection signal="mouse_entered" from="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/RussianButton" to="." method="button_hovered"]
+[connection signal="pressed" from="TabContainer/UI_SETTINGS_LANGUAGE_BAR_NAME/HBoxContainer/RussianButton" to="." method="_on_ru_language_pressed"]
 [connection signal="mouse_entered" from="ButtonsContainer/ApplySettings" to="." method="button_hovered"]
 [connection signal="pressed" from="ButtonsContainer/ApplySettings" to="." method="apply_and_save_settings"]
 [connection signal="mouse_entered" from="ButtonsContainer/RestoreDefaults" to="." method="button_hovered"]

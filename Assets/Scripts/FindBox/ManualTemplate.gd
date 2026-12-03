@@ -62,14 +62,24 @@ func _on_next_pressed() -> void:
 
 
 func change_text(new_first_page_id: int, new_second_page_id: int) -> void:
-	first_text.text = plant_description[new_first_page_id].plant_description
+	_fill_pages(new_first_page_id, new_second_page_id)
+
+
+## Заполняет развороты книги. Текст страницы — ключ перевода из ресурса растения;
+## RichTextLabel переводит его сам. Наследники меняют только _get_page_key().
+func _fill_pages(new_first_page_id: int, new_second_page_id: int) -> void:
+	first_text.text = _get_page_key(plant_description[new_first_page_id])
 
 	# FIX: если первая и вторая страница совпадают (нечётный конец) — прячем вторую
 	if new_first_page_id == new_second_page_id:
 		second_text.hide()
 	else:
 		second_text.show()
-		second_text.text = plant_description[new_second_page_id].plant_description
+		second_text.text = _get_page_key(plant_description[new_second_page_id])
+
+
+func _get_page_key(resource: PlantResource) -> String:
+	return resource.plant_description.strip_edges()
 
 
 func _on_close_pressed() -> void:

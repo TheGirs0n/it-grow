@@ -3,7 +3,8 @@ class_name SettingsUI
 
 ## Исправлены:
 ##   - elif OS.get_name() != "Web" → else (тавтологичное условие)
-##   - Локали "EN" → "en", "RU" → "ru" (ISO 639-1, нижний регистр)
+##   - Локали "EN" → "en", "RU" → "ru" (ISO 639-1, нижний регистр, как в Localization.csv)
+##   - Вкладка языка: видимые кнопки, текущий язык подгружается и не сбрасывается «Применить»
 ##   - GlobalContext.main_ui_instance → EventBus.pause_ui_open_requested
 
 @export_group("Sound Sliders")
@@ -28,20 +29,31 @@ class_name SettingsUI
 @export var array_window_mode: Array[String]
 @export var array_resolution_mode: Array[String]
 
+@export_group("Language Setting")
+@export var english_button: TextureButton
+@export var russian_button: TextureButton
+
 @export_group("Control Buttons")
 @export var apply_button: TextureButton
 @export var restore_defaults_button: TextureButton
 
+const UNSELECTED_LANGUAGE_MODULATE: Color = Color(1.0, 1.0, 1.0, 0.45)
+
 var current_window_mode_index: int = 0
 var current_resolution_mode_index: int = 0
-# FIX: локаль в нижнем регистре
-var current_language: String = "en"
+# Загружается из SettingManager в load_language_settings(), иначе «Применить» сбрасывал язык
+var current_language: String = SettingManager.FALLBACK_LANGUAGE
 
 
 func _ready() -> void:
 	load_all_user_settings()
 	if OS.get_name() == "Web":
-		display_tab_bar.hide()
+		# Простой hide() оставлял пустую вкладку в TabContainer — прячем саму вкладку
+		var tabs: TabContainer = display_tab_bar.get_parent() as TabContainer
+		if tabs != null:
+			tabs.set_tab_hidden(display_tab_bar.get_index(), true)
+		else:
+			display_tab_bar.hide()
 
 
 func button_hovered() -> void:
@@ -98,6 +110,24 @@ func load_all_user_settings() -> void:
 	load_audio_settings()
 	load_audio_mute_settings()
 	load_display_settings()
+	load_language_settings()
+
+
+func load_language_settings() -> void:
+	set_language_selection(SettingManager.get_language())
+
+
+## Подсвечивает выбранный язык (кнопки в одной ButtonGroup) и запоминает его для «Применить»
+func set_language_selection(language: String) -> void:
+	current_language = SettingManager.normalize_language(language)
+	_mark_language_button(english_button, current_language == "en")
+	_mark_language_button(russian_button, current_language == "ru")
+
+
+func _mark_language_button(button: TextureButton, is_selected: bool) -> void:
+	button.set_pressed_no_signal(is_selected)
+	# Текстура «нажата» почти не отличается от обычной — приглушаем невыбранный язык
+	button.modulate = Color.WHITE if is_selected else UNSELECTED_LANGUAGE_MODULATE
 
 
 func load_audio_settings() -> void:
@@ -168,13 +198,16 @@ func _on_close_button_pressed() -> void:
 	queue_free()
 
 
+## Connected in SettingsUI.tscn to EnglishButton.pressed
 func _on_en_language_pressed() -> void:
-	# FIX: "EN" → "en"
-	SettingManager.apply_language("en")
-	current_language = "en"
+	_select_language("en")
 
 
+## Connected in SettingsUI.tscn to RussianButton.pressed
 func _on_ru_language_pressed() -> void:
-	# FIX: "RU" → "ru"
-	SettingManager.apply_language("ru")
-	current_language = "ru"
+	_select_language("ru")
+
+
+func _select_language(language: String) -> void:
+	SettingManager.set_language(language)
+	set_language_selection(language)

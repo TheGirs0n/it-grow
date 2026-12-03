@@ -35,12 +35,15 @@ func _ready() -> void:
 
 
 func load_data_from_resource() -> void:
-	plant_name = plant_resource.plant_name
-	plant_energy = plant_resource.plant_energy
-	plant_description = plant_resource.plant_description
-	plant_cool_description = plant_resource.plant_cool_description
+	# Текстовые поля — ключи перевода. strip_edges(): многострочное поле в инспекторе
+	# легко получает лишний перенос строки, и тогда ключ не находится в Localization.csv
+	plant_name = plant_resource.plant_name.strip_edges()
+	plant_cool_name = plant_resource.plant_cool_name.strip_edges()
+	plant_energy = plant_resource.plant_energy.strip_edges()
+	plant_description = plant_resource.plant_description.strip_edges()
+	plant_cool_description = plant_resource.plant_cool_description.strip_edges()
 	plant_grow_stage_textures = plant_resource.plant_grow_stage_textures
-	plant_smell = plant_resource.plant_smell
+	plant_smell = plant_resource.plant_smell.strip_edges()
 	plant_leaf = plant_resource.plant_leaf
 	plant_juice_density = plant_resource.plant_juice_density
 	plant_care_stages = plant_resource.plant_care_stages
@@ -85,12 +88,12 @@ func _handle_click_growing() -> void:
 
 func _handle_click_grown() -> void:
 	if _main_ui.care_box_ui.current_care_box_item != null:
-		EventBus.tooltip_show.emit("За цветком больше не нужно ухаживать!")
+		EventBus.tooltip_show.emit("TOOLTIP_NO_CARE_NEEDED")
 		EventBus.care_item_clear_requested.emit()
 		return
 
 	if _main_ui.find_box_ui.current_find_box_item != null:
-		EventBus.tooltip_show.emit("За цветком больше не нужно ухаживать!")
+		EventBus.tooltip_show.emit("TOOLTIP_NO_CARE_NEEDED")
 		EventBus.find_item_clear_requested.emit()
 		return
 
@@ -105,7 +108,7 @@ func reset_care_routine() -> void:
 
 func try_caring_plant(care_item: CareBoxItem) -> void:
 	if not plant_care_stages.has(care_item.plant_care_type):
-		EventBus.tooltip_show.emit("Кажется нужно попробовать что-то другое...")
+		EventBus.tooltip_show.emit("TOOLTIP_TRY_SOMETHING_ELSE")
 		decrease_grow_stage()
 		return
 
@@ -126,13 +129,13 @@ func try_caring_plant(care_item: CareBoxItem) -> void:
 
 		plant_goal_container.set_done_circle(current_stage)
 		plant_goal_container.show_all_circles(plant_care_stages.size())
-		EventBus.tooltip_show.emit("Цветок растет прям на глазах!")
+		EventBus.tooltip_show.emit("TOOLTIP_PLANT_GROWING")
 
 		# FIX: проверка вместо _process-опроса — срабатывает только когда нужно
 		_check_stage_complete()
 	else:
 		decrease_grow_stage()
-		EventBus.tooltip_show.emit("Ох навредила я цветку...")
+		EventBus.tooltip_show.emit("TOOLTIP_PLANT_HARMED")
 
 
 func _check_stage_complete() -> void:
@@ -140,7 +143,7 @@ func _check_stage_complete() -> void:
 		return
 
 	if plant_care_stages_index == plant_grow_stage_textures.size() - 1:
-		EventBus.tooltip_show.emit("Цветок достиг своей абсолютной красоты!")
+		EventBus.tooltip_show.emit("TOOLTIP_PLANT_FULLY_GROWN")
 		EventBus.plant_fully_grown.emit(self)
 		is_plant_full_grow = true
 	else:
@@ -165,6 +168,8 @@ func try_find_item(find_item: FindBoxItem) -> void:
 				plant_grow_stage_textures[plant_care_stages_index],
 				plant_leaf[plant_care_stages_index]
 			)
+
+	EventBus.plant_inspected.emit()
 
 
 func increase_grow_stage() -> void:

@@ -4,12 +4,13 @@
 [ext_resource type="Texture2D" uid="uid://2vpl4s2bod25" path="res://Assets/Sprites/UI/Menus/галочка.png" id="2_4stnu"]
 [ext_resource type="Texture2D" uid="uid://bxsx8sm4isqrd" path="res://Assets/Sprites/UI/AdditionalMainElement/подложка под кубики.png" id="2_elna4"]
 [ext_resource type="Texture2D" uid="uid://de17e3iq8v2jk" path="res://Assets/Sprites/UI/Menus/крестик.png" id="3_ifmuy"]
-
-[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_rptop"]
-
-[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_yb5e4"]
-
-[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_sg2kt"]
+[ext_resource type="FontFile" uid="uid://bt1h3mvmsd3o1" path="res://Assets/Fonts/ofont.ru_Gnocchi.ttf" id="4_font"]
+[ext_resource type="Texture2D" uid="uid://2m8yfves6fym" path="res://Assets/Sprites/UI/Buttons/SimpleButton/кнопка_покой.png" id="5_simple_normal"]
+[ext_resource type="Texture2D" uid="uid://cuuesvp6gvl3q" path="res://Assets/Sprites/UI/Buttons/SimpleButton/кнопка_клик.png" id="6_simple_pressed"]
+[ext_resource type="Texture2D" uid="uid://bbucx1a7wrhvb" path="res://Assets/Sprites/UI/Buttons/SimpleButton/кнопка_наведение.png" id="7_simple_hover"]
+[ext_resource type="Texture2D" uid="uid://dh4q757x6ikpm" path="res://Assets/Sprites/UI/Buttons/MenuButton/меню_покой.png" id="8_menu_normal"]
+[ext_resource type="Texture2D" uid="uid://c04mjfdh1u00p" path="res://Assets/Sprites/UI/Buttons/MenuButton/меню_нажата.png" id="9_menu_pressed"]
+[ext_resource type="Texture2D" uid="uid://cnocbo04bj5yx" path="res://Assets/Sprites/UI/Buttons/MenuButton/меню_наведение.png" id="10_menu_hover"]
 
 [node name="GameOverMiniGameUi" type="Control" unique_id=1705552447 node_paths=PackedStringArray("container", "dice_rounds", "number_next", "more_than_button", "equal_button", "less_than_button", "next_stage", "exit_button", "dice_number_text")]
 process_mode = 3
@@ -32,30 +33,49 @@ next_stage = NodePath("NextStage")
 exit_button = NodePath("ExitMinigameButton")
 dice_number_text = NodePath("DiceTable/VBoxContainer/NumberText")
 
-[node name="TextureRect" type="TextureRect" parent="." unique_id=1789565317]
-modulate = Color(0, 0, 0, 1)
-self_modulate = Color(1, 1, 1, 0.333333)
+[node name="TextureRect" type="ColorRect" parent="." unique_id=1789565317]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = SubResource("PlaceholderTexture2D_rptop")
+color = Color(0, 0, 0, 0.75)
+
+[node name="RulesText" type="RichTextLabel" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.1
+anchor_top = 0.012
+anchor_right = 0.9
+anchor_bottom = 0.085
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("4_font")
+theme_override_font_sizes/normal_font_size = 15
+bbcode_enabled = true
+text = "UI_MINIGAME_RULES"
+scroll_active = false
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=416003483]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.25
-anchor_top = 0.05
-anchor_right = 0.75
-anchor_bottom = 0.15
+anchor_left = 0.18
+anchor_top = 0.09
+anchor_right = 0.82
+anchor_bottom = 0.17
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="RichTextLabel" type="RichTextLabel" parent="HBoxContainer" unique_id=1988402414]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("4_font")
+theme_override_font_sizes/normal_font_size = 22
 bbcode_enabled = true
+scroll_active = false
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -63,29 +83,73 @@ vertical_alignment = 1
 layout_mode = 2
 size_flags_horizontal = 3
 action_mode = 0
-texture_normal = SubResource("PlaceholderTexture2D_yb5e4")
+texture_normal = ExtResource("5_simple_normal")
+texture_pressed = ExtResource("6_simple_pressed")
+texture_hover = ExtResource("7_simple_hover")
+texture_disabled = ExtResource("6_simple_pressed")
+ignore_texture_size = true
 stretch_mode = 5
+
+[node name="Label" type="Label" parent="HBoxContainer/MoreButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 15
+text = "UI_MINIGAME_MORE"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="EqualButton" type="TextureButton" parent="HBoxContainer" unique_id=1674131081]
 layout_mode = 2
 size_flags_horizontal = 3
 action_mode = 0
-texture_normal = SubResource("PlaceholderTexture2D_yb5e4")
+texture_normal = ExtResource("5_simple_normal")
+texture_pressed = ExtResource("6_simple_pressed")
+texture_hover = ExtResource("7_simple_hover")
+texture_disabled = ExtResource("6_simple_pressed")
+ignore_texture_size = true
 stretch_mode = 5
+
+[node name="Label" type="Label" parent="HBoxContainer/EqualButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 15
+text = "UI_MINIGAME_EQUAL"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="LessButton" type="TextureButton" parent="HBoxContainer" unique_id=1906633834]
 layout_mode = 2
 size_flags_horizontal = 3
 action_mode = 0
-texture_normal = SubResource("PlaceholderTexture2D_yb5e4")
+texture_normal = ExtResource("5_simple_normal")
+texture_pressed = ExtResource("6_simple_pressed")
+texture_hover = ExtResource("7_simple_hover")
+texture_disabled = ExtResource("6_simple_pressed")
+ignore_texture_size = true
 stretch_mode = 5
 
-[node name="TextureRect" type="TextureRect" parent="HBoxContainer" unique_id=285406500]
-layout_mode = 2
-size_flags_horizontal = 3
-texture = SubResource("PlaceholderTexture2D_sg2kt")
-expand_mode = 3
-stretch_mode = 5
+[node name="Label" type="Label" parent="HBoxContainer/LessButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 15
+text = "UI_MINIGAME_LESS"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="DiceTable" type="TextureRect" parent="." unique_id=126809642]
 layout_mode = 1
@@ -110,15 +174,23 @@ alignment = 1
 [node name="SumText" type="RichTextLabel" parent="DiceTable/VBoxContainer" unique_id=294701074]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("4_font")
+theme_override_font_sizes/normal_font_size = 20
 bbcode_enabled = true
-text = "ВЫПАЛО"
+text = "UI_MINIGAME_ROLLED"
+scroll_active = false
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="NumberText" type="RichTextLabel" parent="DiceTable/VBoxContainer" unique_id=1115754462]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("4_font")
+theme_override_font_sizes/normal_font_size = 32
 bbcode_enabled = true
+scroll_active = false
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -152,34 +224,69 @@ anchor_bottom = 0.813
 expand_mode = 2
 stretch_mode = 5
 
-[node name="NextStage" type="Button" parent="." unique_id=1461037996]
+[node name="NextStage" type="TextureButton" parent="." unique_id=1461037996]
 visible = false
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.4
-anchor_top = 0.85
+anchor_top = 0.86
 anchor_right = 0.6
-anchor_bottom = 0.95
-offset_right = 8.0
-offset_bottom = 8.0
+anchor_bottom = 0.97
 action_mode = 0
-text = "ДАЛЬШЕ"
+texture_normal = ExtResource("8_menu_normal")
+texture_pressed = ExtResource("9_menu_pressed")
+texture_hover = ExtResource("10_menu_hover")
+ignore_texture_size = true
+stretch_mode = 5
 
-[node name="ExitMinigameButton" type="Button" parent="." unique_id=1942516981]
+[node name="Label" type="Label" parent="NextStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 16
+text = "UI_MINIGAME_NEXT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ExitMinigameButton" type="TextureButton" parent="." unique_id=1942516981]
 visible = false
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.4
-anchor_top = 0.85
-anchor_right = 0.6
-anchor_bottom = 0.95
-offset_right = 8.0
-offset_bottom = 8.0
+anchor_left = 0.38
+anchor_top = 0.86
+anchor_right = 0.62
+anchor_bottom = 0.97
 action_mode = 0
-text = "ВЕРНУТЬСЯ В ИГРУ"
+texture_normal = ExtResource("8_menu_normal")
+texture_pressed = ExtResource("9_menu_pressed")
+texture_hover = ExtResource("10_menu_hover")
+ignore_texture_size = true
+stretch_mode = 5
 
+[node name="Label" type="Label" parent="ExitMinigameButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 14
+text = "UI_MINIGAME_RETURN"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[connection signal="mouse_entered" from="HBoxContainer/MoreButton" to="." method="button_hovered"]
 [connection signal="pressed" from="HBoxContainer/MoreButton" to="." method="_on_more_button_pressed"]
+[connection signal="mouse_entered" from="HBoxContainer/EqualButton" to="." method="button_hovered"]
 [connection signal="pressed" from="HBoxContainer/EqualButton" to="." method="_on_equal_button_pressed"]
+[connection signal="mouse_entered" from="HBoxContainer/LessButton" to="." method="button_hovered"]
 [connection signal="pressed" from="HBoxContainer/LessButton" to="." method="_on_less_button_pressed"]
+[connection signal="mouse_entered" from="NextStage" to="." method="button_hovered"]
 [connection signal="pressed" from="NextStage" to="." method="_on_next_stage_pressed"]
+[connection signal="mouse_entered" from="ExitMinigameButton" to="." method="button_hovered"]
 [connection signal="pressed" from="ExitMinigameButton" to="." method="_on_exit_minigame_button_pressed"]

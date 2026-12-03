@@ -13,8 +13,8 @@ func button_hovered() -> void:
 
 
 func continue_button_game() -> void:
-	# FIX: убраны GlobalContext.main_ui_instance и GlobalContext.game_manager_instance
-	EventBus.game_continued.emit()
+	# GameManager снимает паузу и сам рассылает game_continued (MainUI прячет меню)
+	EventBus.game_continue_requested.emit()
 
 
 func settings_button_pressed() -> void:

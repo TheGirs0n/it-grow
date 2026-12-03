@@ -19,4 +19,4 @@ day_timer = NodePath("../Timer")
 [node name="Timer" type="Timer" parent="." unique_id=1180077574]
 wait_time = 660.0
 
-[connection signal="timeout" from="Timer" to="." method="day_timer_end"]
+[connection signal="timeout" from="Timer" to="GameManager" method="day_timer_end"]

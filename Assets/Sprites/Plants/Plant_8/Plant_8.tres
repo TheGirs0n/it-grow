@@ -8,17 +8,11 @@
 [resource]
 script = ExtResource("1_d8ock")
 plant_grow_stage_textures = Array[CompressedTexture2D]([ExtResource("1_bocc8"), ExtResource("2_m1xf8"), ExtResource("3_wk875")])
-plant_name = "PLANT_RESOURCE_NAME_8
-"
-plant_cool_name = "PLANT_RESOURCE_COOL_NAME_8
-"
-plant_description = "PLANT_RESOURCE_DESCRIPTION_8
-"
-plant_cool_description = "PLANT_RESOURCE_COOL_DESCRIPTION_8
-"
-plant_smell = "PLANT_RESOURCE_SMELL_8
-"
-plant_energy = "PLANT_RESOURCE_ENERGY_8
-"
+plant_name = "PLANT_RESOURCE_NAME_8"
+plant_cool_name = "PLANT_RESOURCE_COOL_NAME_8"
+plant_description = "PLANT_RESOURCE_DESCRIPTION_8"
+plant_cool_description = "PLANT_RESOURCE_COOL_DESCRIPTION_8"
+plant_smell = "PLANT_RESOURCE_SMELL_8"
+plant_energy = "PLANT_RESOURCE_ENERGY_8"
 plant_care_stages = Array[int]([1, 0, 0])
 metadata/_custom_type_script = "uid://yxbu7vekeegj"

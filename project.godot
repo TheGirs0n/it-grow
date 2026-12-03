@@ -48,7 +48,7 @@ folder_colors={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://Assets/Translation/TRANSLATION.EN.translation", "res://Assets/Translation/TRANSLATION.RU.translation")
+locale/translations=PackedStringArray("res://Assets/Translation/Localization.ru.translation", "res://Assets/Translation/Localization.en.translation")
 
 [rendering]
 

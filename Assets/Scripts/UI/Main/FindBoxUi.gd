@@ -16,6 +16,7 @@ var _care_box_ui: CareBoxUI
 var _main_ui: MainUI
 
 @onready var _move_box: Button = $MoveBox
+@onready var _magnifier: FindBoxItem = $BoxTexture/MagnifierUi
 
 
 func _ready() -> void:
@@ -111,9 +112,14 @@ func close_box() -> void:
 	_care_box_ui.enable_input_for_items()
 
 
-## Экранная позиция «ручки» ящика — обучение наводит на неё стрелку-подсказку
-func get_handle_screen_position() -> Vector2:
-	return _move_box.get_global_transform_with_canvas().origin
+## «Ручка» ящика — обучение наводит на неё стрелку-подсказку
+func get_handle() -> Control:
+	return _move_box
+
+
+## Лупа в ящике — следующая цель стрелки, когда ящик открыт
+func get_magnifier() -> Control:
+	return _magnifier
 
 
 ## Блокирует/разблокирует открытие ящика. Обучение запирает его на фазе ухода,

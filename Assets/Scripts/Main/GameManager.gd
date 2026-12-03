@@ -27,6 +27,8 @@ var plants_in_game: Dictionary
 var tutorial_mode: bool = false
 
 var _main_ui: MainUI
+# Игра закончилась (победа или поражение): таймер дня и пауза по Esc больше не работают
+var _is_game_over: bool = false
 
 
 func setup(main_ui: MainUI) -> void:
@@ -45,6 +47,8 @@ func _wire_events() -> void:
 	EventBus.plant_grow_failed.connect(decrease_current_attempts)
 	# FIX: подписка на новый сигнал из мини-игры
 	EventBus.attempts_increase_requested.connect(increase_current_attempts)
+	EventBus.game_continue_requested.connect(continue_game)
+	EventBus.game_over_lost.connect(_on_game_over_lost)
 	# Обучение завершено — снимаем паузу таймера дня
 	EventBus.tutorial_finished.connect(_on_tutorial_finished)
 
@@ -59,7 +63,10 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _is_game_over:
+		return
 	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		pause_game()
 
 
@@ -129,12 +136,23 @@ func decrease_current_attempts() -> void:
 
 
 func day_timer_end() -> void:
+	if _is_game_over:
+		return
 	if current_day < max_day:
 		current_day += 1
 		day_timer.paused = true
 		_main_ui.open_day_switcher(current_day)
 	else:
+		# Таймер зациклен: без остановки через 660 с открывался второй экран победы
+		_is_game_over = true
+		day_timer.stop()
+		get_tree().paused = true
 		EventBus.game_over_won.emit()
+
+
+func _on_game_over_lost() -> void:
+	_is_game_over = true
+	day_timer.stop()
 
 
 func _on_day_switcher_close() -> void:

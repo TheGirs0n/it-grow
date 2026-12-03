@@ -1,40 +1,88 @@
 extends CanvasLayer
 class_name TutorialController
 
-## Интерактивное обучение (Вариант B).
+## Интерактивное обучение поверх первого цветка.
 ##
-## Накладывается поверх обычной игры и ведёт игрока по реальному первому цветку:
-##   1. вступление,
-##   2. осмотр цветка инструментом поиска (ждём EventBus.find_box_center_show),
-##   3. подсказка про книгу ухода,
-##   4. динамический уход по шагам (ждём EventBus.plant_care_stage_completed),
-##   5. финал → отдаём управление обычной игре.
+## Шаги:
+##   INTRO        — вступление, кнопка «Далее»;
+##   INVESTIGATE  — осмотр цветка любым инструментом поиска (ждём EventBus.plant_inspected);
+##   BOOK_TIP     — подсказка про книги, кнопка «Далее»;
+##   CARE         — уход по реальной последовательности цветка (EventBus.plant_care_stage_completed);
+##   OUTRO        — финал, кнопка «Далее» → управление возвращается обычной игре.
 ##
-## Контроллер НЕ трогает игровую логику — только слушает существующие сигналы
-## и ограничивает ввод уже имеющимися механизмами (input_pickable). Визуал строится
-## в коде, чтобы не плодить хрупкие .tscn; позиции/отступы можно донастроить в редакторе.
+## Контроллер не трогает игровую логику: только слушает сигналы EventBus и ограничивает
+## ввод уже имеющимися механизмами (input_pickable, блокировка ручки ящика).
+## Шаги переключаются обработчиками сигналов, а не await: при «Пропустить» узел удаляется,
+## и подключения к EventBus снимаются вместе с ним — висящих корутин не остаётся.
+## Тексты — ключи из Localization.csv: RichTextLabel и кнопки переводят их сами,
+## поэтому смена языка в паузе сразу меняет и текст обучения.
 
-# Ассеты загружаем через load() с защитой от null — пути с кириллицей не должны ронять сцену
-const BUBBLE_TEX_PATH := "res://Assets/Sprites/UI/Tooltip/подложка под текст.png"
-const ARROW_TEX_PATH := "res://Assets/Sprites/UI/Menus/Pause/стрелочка.png"
-const FONT_PATH := "res://Assets/Fonts/ofont.ru_Daneehand.ttf"
+enum Step { NONE, INTRO, INVESTIGATE, BOOK_TIP, CARE, OUTRO }
 
-const ARROW_OFFSET := Vector2(-24, -96)
+const BUBBLE_TEX_PATH: String = "res://Assets/Sprites/UI/Tooltip/подложка под текст.png"
+const ARROW_TEX_PATH: String = "res://Assets/Sprites/UI/Menus/Pause/стрелочка.png"
+const BUTTON_NORMAL_TEX_PATH: String = "res://Assets/Sprites/UI/Buttons/MenuButton/меню_покой.png"
+const BUTTON_PRESSED_TEX_PATH: String = "res://Assets/Sprites/UI/Buttons/MenuButton/меню_нажата.png"
+const BUTTON_HOVER_TEX_PATH: String = "res://Assets/Sprites/UI/Buttons/MenuButton/меню_наведение.png"
+const TEXT_FONT_PATH: String = "res://Assets/Fonts/ofont.ru_Daneehand.ttf"
+const BUTTON_FONT_PATH: String = "res://Assets/Fonts/ofont.ru_Gnocchi.ttf"
 
-signal _next_requested()
+## Панель подсказки — в правом верхнем углу: не закрывает счётчик дня, попытки,
+## ящики с инструментами слева и цветок в центре.
+const PANEL_SIZE: Vector2 = Vector2(500.0, 150.0)
+const PANEL_MARGIN: Vector2 = Vector2(16.0, 104.0)
+## Рамка из текстуры подсказки рисуется как 9-patch в уменьшенном масштабе:
+## уголки и завитки не растягиваются, а сама рамка не выглядит огромной.
+const FRAME_SCALE: float = 0.3
+const FRAME_PATCH_MARGIN_X: int = 200
+const FRAME_PATCH_MARGIN_Y: int = 110
+const TEXT_FONT_SIZE: int = 20
+const TEXT_COLOR: Color = Color(0.17, 0.15, 0.14)
+const TEXT_PADDING: Vector2 = Vector2(42.0, 20.0)
+
+const NEXT_BUTTON_SIZE: Vector2 = Vector2(112.0, 48.0)
+const SKIP_BUTTON_SIZE: Vector2 = Vector2(200.0, 85.0)
+const BUTTON_FONT_SIZE: int = 15
+const SKIP_FONT_SIZE: int = 12
+const SCREEN_MARGIN: float = 16.0
+
+## Стрелка: исходная текстура 135×259 и смотрит вправо — уменьшаем и поворачиваем вниз.
+const ARROW_SIZE: Vector2 = Vector2(34.0, 66.0)
+## Исходная стрелка тёмная и теряется на тёмном ящике — перекрашиваем шейдером:
+## заливка светлая, контур тёмный (контур в текстуре почти чёрный, заливка — тёмно-серая).
+const ARROW_SHADER_CODE: String = """
+shader_type canvas_item;
+uniform vec4 fill_color : source_color = vec4(0.98, 0.93, 0.78, 1.0);
+uniform vec4 outline_color : source_color = vec4(0.17, 0.12, 0.09, 1.0);
+void fragment() {
+	vec4 tex = texture(TEXTURE, UV);
+	float luminance = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+	float fill = smoothstep(0.08, 0.16, luminance);
+	COLOR = vec4(mix(outline_color.rgb, fill_color.rgb, fill), tex.a * COLOR.a);
+}
+"""
+const ARROW_GAP: float = 6.0
+const ARROW_BOB_HEIGHT: float = 8.0
+const ARROW_BOB_SPEED: float = 3.0
+
+const DIM_COLOR: Color = Color(0.0, 0.0, 0.0, 0.2)
+const LAYER_ABOVE_GAME: int = 128
 
 var _main_ui: MainUI
 var _plant: PlantTemplate
 
-var _dim: ColorRect
-var _panel: NinePatchRect
-var _label: RichTextLabel
-var _next_button: Button
-var _skip_button: Button
-var _arrow: TextureRect
-var _arrow_tween: Tween
-
+var _step: Step = Step.NONE
+var _care_sequence: Array[GlobalEnums.PLANT_CARE_TYPE] = []
+var _care_index: int = 0
 var _finished: bool = false
+
+var _root: Control
+var _panel: Control
+var _label: RichTextLabel
+var _next_button: TextureButton
+var _skip_button: TextureButton
+var _arrow: TextureRect
+var _arrow_time: float = 0.0
 
 
 func begin(main_ui: MainUI) -> void:
@@ -44,207 +92,312 @@ func begin(main_ui: MainUI) -> void:
 	# Без растения вести обучение не по чему — мягко выходим и не блокируем игру
 	if _plant == null:
 		push_warning("TutorialController: растение не найдено, обучение пропущено")
-		EventBus.tutorial_finished.emit()
-		queue_free()
+		_finish()
 		return
 
+	_care_sequence = _plant.plant_care_stages.duplicate()
 	_build_ui()
-	_run()
+	_wire_events()
+	_enter_step(Step.INTRO)
 
 
-# --- Построение оверлея ---
-
-func _build_ui() -> void:
-	layer = 128
-	# Оверлей живёт поверх обычной игры, которая не на паузе
-	process_mode = Node.PROCESS_MODE_ALWAYS
-
-	var screen := get_viewport().get_visible_rect().size
-
-	_dim = ColorRect.new()
-	_dim.color = Color(0, 0, 0, 0.35)
-	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# IGNORE — клики проходят сквозь затемнение к инструментам/цветку
-	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_dim)
-
-	_arrow = TextureRect.new()
-	var arrow_tex: Texture2D = load(ARROW_TEX_PATH)
-	if arrow_tex != null:
-		_arrow.texture = arrow_tex
-	_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_arrow.visible = false
-	add_child(_arrow)
-
-	# Панель-подсказка — вверху по центру, чтобы не перекрывать ящики внизу
-	_panel = NinePatchRect.new()
-	var bubble_tex: Texture2D = load(BUBBLE_TEX_PATH)
-	if bubble_tex != null:
-		_panel.texture = bubble_tex
-	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var panel_size := Vector2(820, 170)
-	_panel.position = Vector2((screen.x - panel_size.x) * 0.5, 28)
-	_panel.size = panel_size
-	add_child(_panel)
-
-	var font: Font = load(FONT_PATH)
-
-	_label = RichTextLabel.new()
-	_label.bbcode_enabled = true
-	_label.fit_content = true
-	_label.scroll_active = false
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.position = Vector2(36, 24)
-	_label.size = Vector2(panel_size.x - 72, panel_size.y - 78)
-	if font != null:
-		_label.add_theme_font_override("normal_font", font)
-	_label.add_theme_font_size_override("normal_font_size", 30)
-	_panel.add_child(_label)
-
-	_next_button = Button.new()
-	_next_button.text = "ДАЛЕЕ ▶"
-	_next_button.size = Vector2(180, 48)
-	_next_button.position = Vector2(panel_size.x - 180 - 36, panel_size.y - 48 - 18)
-	if font != null:
-		_next_button.add_theme_font_override("font", font)
-	_next_button.pressed.connect(func() -> void: _next_requested.emit())
-	_panel.add_child(_next_button)
-
-	_skip_button = Button.new()
-	_skip_button.text = "Пропустить обучение"
-	_skip_button.size = Vector2(220, 40)
-	_skip_button.position = Vector2(screen.x - 220 - 24, screen.y - 40 - 24)
-	if font != null:
-		_skip_button.add_theme_font_override("font", font)
-	_skip_button.pressed.connect(_on_skip_pressed)
-	add_child(_skip_button)
-
-
-# --- Сценарий обучения ---
-
-func _run() -> void:
-	await _narrative(_t("TUTORIAL_INTRO",
-		"Привет! Это твой первый цветок. Давай вместе научимся за ним ухаживать."))
-
-	# Шаг осмотра: оставляем доступными только инструменты поиска
-	_main_ui.care_box_ui.disable_input_for_items()
-	await _action(
-		_t("TUTORIAL_INVESTIGATE",
-			"Сначала изучи цветок. Потяни за ящик инструментов и осмотри цветок (например, лупой)."),
-		_main_ui.find_box_ui.get_handle_screen_position(),
-		EventBus.find_box_center_show)
-	if _finished:
+func _process(delta: float) -> void:
+	if not _arrow.visible:
 		return
+	var target: Rect2 = _get_arrow_target()
+	if target.size == Vector2.ZERO:
+		return
+	_arrow_time += delta
+	var bob: float = (sin(_arrow_time * ARROW_BOB_SPEED * TAU * 0.5) + 1.0) * 0.5 * ARROW_BOB_HEIGHT
+	# После поворота на 90° видимая ширина стрелки — ARROW_SIZE.y, высота — ARROW_SIZE.x
+	var tip: Vector2 = Vector2(target.get_center().x, target.position.y - ARROW_GAP - bob)
+	_arrow.position = tip - Vector2(ARROW_SIZE.x * 0.5, ARROW_SIZE.y * 0.5) - Vector2(0.0, ARROW_SIZE.x * 0.5)
 
-	await _narrative(_t("TUTORIAL_BOOK_TIP",
-		"Инструменты подсказывают свойства цветка. Сверяй их с книгой ухода, чтобы понять, что ему нужно."))
 
-	# Закрываем ящик и запираем его, чтобы игрок не отключил уход, открыв ящик
-	_main_ui.find_box_ui.close_box()
-	_main_ui.find_box_ui.set_handle_enabled(false)
+# --- Сигналы ---
 
-	# Динамический уход: ведём по реальной последовательности этого цветка
-	var care_sequence: Array = _plant.plant_care_stages
-	for i in care_sequence.size():
-		var care_type: int = care_sequence[i]
-		_main_ui.care_box_ui.set_only_enabled(care_type)
-		_show_action(_care_text(care_type), _main_ui.care_box_ui.get_item_screen_position(care_type))
-		await EventBus.plant_care_stage_completed
-		if _finished:
-			return
+func _wire_events() -> void:
+	# Подписки на методы этого узла снимаются автоматически, когда обучение удаляется
+	EventBus.plant_inspected.connect(_on_plant_inspected)
+	EventBus.plant_care_stage_completed.connect(_on_plant_care_stage_completed)
+	EventBus.game_paused.connect(_on_game_paused)
+	EventBus.game_continued.connect(_on_game_continued)
 
-	_main_ui.care_box_ui.enable_input_for_items()
-	_main_ui.find_box_ui.set_handle_enabled(true)
 
-	await _narrative(_t("TUTORIAL_OUTRO",
-		"Отлично получается! Дальше справишься сам — доведи цветок до конца, пока идёт день."))
+func _on_plant_inspected() -> void:
+	if _step == Step.INVESTIGATE:
+		_enter_step(Step.BOOK_TIP)
 
+
+func _on_plant_care_stage_completed() -> void:
+	if _step != Step.CARE:
+		return
+	_care_index += 1
+	if _care_index >= _care_sequence.size():
+		_enter_step(Step.OUTRO)
+	else:
+		_show_care_step()
+
+
+## Пауза рисуется в MainUI под оверлеем — прячем обучение, чтобы не закрывать меню паузы
+func _on_game_paused() -> void:
+	visible = false
+
+
+func _on_game_continued() -> void:
+	visible = true
+
+
+func _on_next_pressed() -> void:
+	GlobalAudio.play_page_next()
+	match _step:
+		Step.INTRO:
+			_enter_step(Step.INVESTIGATE)
+		Step.BOOK_TIP:
+			_enter_step(Step.CARE)
+		Step.OUTRO:
+			_finish()
+
+
+func _on_skip_pressed() -> void:
 	_finish()
+
+
+func _on_button_hovered() -> void:
+	if not GlobalAudio.button_hovered.playing:
+		GlobalAudio.play_button_hover()
 
 
 # --- Шаги ---
 
-## Повествовательный шаг: текст + кнопка «Далее»
-func _narrative(text: String) -> void:
-	_set_text(text)
-	_hide_arrow()
-	_next_button.show()
-	await _next_requested
+func _enter_step(step: Step) -> void:
+	_step = step
+	match step:
+		Step.INTRO:
+			# Пока игрок читает вступление, инструменты ухода не должны тратить попытки
+			_main_ui.care_box_ui.disable_input_for_items()
+			_show_text("TUTORIAL_INTRO", true)
+		Step.INVESTIGATE:
+			_main_ui.care_box_ui.disable_input_for_items()
+			_show_text("TUTORIAL_INVESTIGATE", false)
+		Step.BOOK_TIP:
+			_show_text("TUTORIAL_BOOK_TIP", true)
+		Step.CARE:
+			# Закрываем и запираем ящик, чтобы игрок не отключил инструменты ухода, открыв его
+			_main_ui.find_box_ui.close_box()
+			_main_ui.find_box_ui.set_handle_enabled(false)
+			_care_index = 0
+			if _care_sequence.is_empty():
+				_enter_step(Step.OUTRO)
+				return
+			_show_care_step()
+		Step.OUTRO:
+			_restore_game_input()
+			_show_text("TUTORIAL_OUTRO", true)
 
 
-## Шаг-действие: текст + стрелка на цель, ждём конкретный сигнал
-func _action(text: String, target_screen_pos: Vector2, signal_to_wait: Signal) -> void:
-	_show_action(text, target_screen_pos)
-	await signal_to_wait
+func _show_care_step() -> void:
+	var care_type: GlobalEnums.PLANT_CARE_TYPE = _care_sequence[_care_index]
+	_main_ui.care_box_ui.set_only_enabled(care_type)
+	_show_text(_care_text_key(care_type), false)
 
 
-func _show_action(text: String, target_screen_pos: Vector2) -> void:
-	_set_text(text)
-	_next_button.hide()
-	_point_arrow(target_screen_pos)
+func _show_text(key: String, with_next_button: bool) -> void:
+	_label.text = key
+	_next_button.visible = with_next_button
+	_arrow.visible = not with_next_button
+	_arrow_time = 0.0
 
 
-func _set_text(text: String) -> void:
-	_label.text = text
+## Куда смотрит стрелка сейчас: ведём игрока по цепочке «инструмент → цветок»
+func _get_arrow_target() -> Rect2:
+	match _step:
+		Step.INVESTIGATE:
+			var find_box: FindBoxUI = _main_ui.find_box_ui
+			if find_box.current_find_box_item != null:
+				return _plant_rect()
+			if find_box.is_open:
+				return _control_rect(find_box.get_magnifier())
+			return _control_rect(find_box.get_handle())
+		Step.CARE:
+			var care_box: CareBoxUI = _main_ui.care_box_ui
+			if care_box.current_care_box_item != null:
+				return _plant_rect()
+			var item: CareBoxItem = care_box.get_item(_care_sequence[_care_index])
+			if item != null:
+				return _sprite_rect(item.sprite)
+	return Rect2()
 
 
-func _point_arrow(target_screen_pos: Vector2) -> void:
-	if _arrow.texture == null:
-		return
-	_arrow.show()
-	_arrow.global_position = target_screen_pos + ARROW_OFFSET
-
-	if _arrow_tween:
-		_arrow_tween.kill()
-	# Лёгкое «подпрыгивание», чтобы стрелка привлекала внимание
-	_arrow_tween = create_tween().set_loops()
-	_arrow_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	var base := _arrow.global_position
-	_arrow_tween.tween_property(_arrow, "global_position", base + Vector2(0, 14), 0.5)
-	_arrow_tween.tween_property(_arrow, "global_position", base, 0.5)
-
-
-func _hide_arrow() -> void:
-	if _arrow_tween:
-		_arrow_tween.kill()
-	_arrow.hide()
+func _care_text_key(care_type: GlobalEnums.PLANT_CARE_TYPE) -> String:
+	match care_type:
+		GlobalEnums.PLANT_CARE_TYPE.WATERING_CAN:
+			return "TUTORIAL_CARE_WATERING"
+		GlobalEnums.PLANT_CARE_TYPE.RAKE:
+			return "TUTORIAL_CARE_RAKE"
+		GlobalEnums.PLANT_CARE_TYPE.FERTILIZER:
+			return "TUTORIAL_CARE_FERTILIZER"
+	return ""
 
 
 # --- Завершение ---
 
-func _on_skip_pressed() -> void:
-	# Восстанавливаем нормальное состояние ввода на случай пропуска посреди шага
-	_main_ui.find_box_ui.close_box()
+func _restore_game_input() -> void:
 	_main_ui.find_box_ui.set_handle_enabled(true)
-	_main_ui.care_box_ui.enable_input_for_items()
-	_finish()
+	if _main_ui.find_box_ui.is_open:
+		# Открытый ящик сам держит инструменты ухода выключенными
+		_main_ui.care_box_ui.disable_input_for_items()
+	else:
+		_main_ui.care_box_ui.enable_input_for_items()
 
 
 func _finish() -> void:
 	if _finished:
 		return
 	_finished = true
+	_step = Step.NONE
 
+	if _main_ui != null:
+		_restore_game_input()
 	SettingManager.set_tutorial_completed(true)
 	EventBus.tutorial_finished.emit()
 	queue_free()
 
 
-# --- Тексты ---
+# --- Геометрия целей (экранные координаты) ---
 
-## Перевод с фолбэком: если ключ ещё не в .translation, показываем читаемый русский текст.
-## Когда CSV переимпортируют в редакторе, автоматически подхватятся локализованные строки.
-func _t(key: String, fallback: String) -> String:
-	var translated := tr(key)
-	return fallback if translated == key else translated
+func _control_rect(control: Control) -> Rect2:
+	if control == null:
+		return Rect2()
+	return control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)
 
 
-func _care_text(care_type: int) -> String:
-	match care_type:
-		GlobalEnums.PLANT_CARE_TYPE.WATERING_CAN:
-			return _t("TUTORIAL_CARE_WATERING", "Возьми лейку и полей цветок — затем нажми на него.")
-		GlobalEnums.PLANT_CARE_TYPE.RAKE:
-			return _t("TUTORIAL_CARE_RAKE", "Возьми грабли и взрыхли землю — затем нажми на цветок.")
-		GlobalEnums.PLANT_CARE_TYPE.FERTILIZER:
-			return _t("TUTORIAL_CARE_FERTILIZER", "Возьми удобрение и подкорми цветок — затем нажми на него.")
-	return ""
+func _sprite_rect(sprite: Sprite2D) -> Rect2:
+	if sprite == null or sprite.texture == null:
+		return Rect2()
+	return sprite.get_global_transform_with_canvas() * sprite.get_rect()
+
+
+func _plant_rect() -> Rect2:
+	if not is_instance_valid(_plant):
+		return Rect2()
+	return _sprite_rect(_plant.plant_texture)
+
+
+# --- Построение оверлея ---
+
+func _build_ui() -> void:
+	layer = LAYER_ABOVE_GAME
+
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# IGNORE — клики проходят сквозь оверлей к инструментам и цветку
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.color = DIM_COLOR
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(dim)
+
+	_build_arrow()
+	_build_panel()
+	_build_skip_button()
+
+
+func _build_arrow() -> void:
+	_arrow = TextureRect.new()
+	_arrow.texture = load(ARROW_TEX_PATH) as Texture2D
+	_arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_arrow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_arrow.size = ARROW_SIZE
+	_arrow.pivot_offset = ARROW_SIZE * 0.5
+	_arrow.rotation = PI * 0.5
+	var shader: Shader = Shader.new()
+	shader.code = ARROW_SHADER_CODE
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = shader
+	_arrow.material = material
+	_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arrow.visible = false
+	_root.add_child(_arrow)
+
+
+func _build_panel() -> void:
+	_panel = Control.new()
+	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_panel.anchor_left = 1.0
+	_panel.anchor_right = 1.0
+	_panel.offset_left = -PANEL_MARGIN.x - PANEL_SIZE.x
+	_panel.offset_right = -PANEL_MARGIN.x
+	_panel.offset_top = PANEL_MARGIN.y
+	_panel.offset_bottom = PANEL_MARGIN.y + PANEL_SIZE.y
+	_root.add_child(_panel)
+
+	var frame: NinePatchRect = NinePatchRect.new()
+	frame.texture = load(BUBBLE_TEX_PATH) as Texture2D
+	frame.patch_margin_left = FRAME_PATCH_MARGIN_X
+	frame.patch_margin_right = FRAME_PATCH_MARGIN_X
+	frame.patch_margin_top = FRAME_PATCH_MARGIN_Y
+	frame.patch_margin_bottom = FRAME_PATCH_MARGIN_Y
+	frame.size = PANEL_SIZE / FRAME_SCALE
+	frame.scale = Vector2(FRAME_SCALE, FRAME_SCALE)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(frame)
+
+	_label = RichTextLabel.new()
+	_label.bbcode_enabled = true
+	_label.scroll_active = false
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.position = TEXT_PADDING
+	_label.size = Vector2(
+		PANEL_SIZE.x - TEXT_PADDING.x * 2.0,
+		PANEL_SIZE.y - TEXT_PADDING.y - NEXT_BUTTON_SIZE.y - 8.0)
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label.add_theme_font_override("normal_font", load(TEXT_FONT_PATH) as Font)
+	_label.add_theme_font_size_override("normal_font_size", TEXT_FONT_SIZE)
+	_label.add_theme_color_override("default_color", TEXT_COLOR)
+	_panel.add_child(_label)
+
+	_next_button = _make_button("TUTORIAL_NEXT", NEXT_BUTTON_SIZE, BUTTON_FONT_SIZE)
+	_next_button.position = PANEL_SIZE - NEXT_BUTTON_SIZE - Vector2(TEXT_PADDING.x, 12.0)
+	_next_button.pressed.connect(_on_next_pressed)
+	_panel.add_child(_next_button)
+
+
+func _build_skip_button() -> void:
+	_skip_button = _make_button("TUTORIAL_SKIP", SKIP_BUTTON_SIZE, SKIP_FONT_SIZE)
+	_skip_button.anchor_left = 1.0
+	_skip_button.anchor_right = 1.0
+	_skip_button.anchor_top = 1.0
+	_skip_button.anchor_bottom = 1.0
+	_skip_button.offset_left = -SCREEN_MARGIN - SKIP_BUTTON_SIZE.x
+	_skip_button.offset_right = -SCREEN_MARGIN
+	_skip_button.offset_top = -SCREEN_MARGIN - SKIP_BUTTON_SIZE.y
+	_skip_button.offset_bottom = -SCREEN_MARGIN
+	_skip_button.pressed.connect(_on_skip_pressed)
+	_root.add_child(_skip_button)
+
+
+## Кнопка в стиле меню игры: текстуры «покой/нажата/наведение» и подпись-ключ перевода
+func _make_button(text_key: String, button_size: Vector2, font_size: int) -> TextureButton:
+	var button: TextureButton = TextureButton.new()
+	button.texture_normal = load(BUTTON_NORMAL_TEX_PATH) as Texture2D
+	button.texture_pressed = load(BUTTON_PRESSED_TEX_PATH) as Texture2D
+	button.texture_hover = load(BUTTON_HOVER_TEX_PATH) as Texture2D
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	button.size = button_size
+	button.mouse_entered.connect(_on_button_hovered)
+
+	var caption: Label = Label.new()
+	caption.text = text_key
+	caption.set_anchors_preset(Control.PRESET_FULL_RECT)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.add_theme_font_override("font", load(BUTTON_FONT_PATH) as Font)
+	caption.add_theme_font_size_override("font_size", font_size)
+	button.add_child(caption)
+	return button

@@ -26,4 +26,3 @@ exports/
 *.tmp
 *.bak
 .editorconfig
-/Assets/Translation

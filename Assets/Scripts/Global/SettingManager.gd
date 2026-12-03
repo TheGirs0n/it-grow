@@ -14,7 +14,11 @@ var default_is_music_volume_mute : bool = false
 var default_window_mode : int = 1
 var default_resolution_mode : int = 0
 
-var default_language : String = "en"
+## Коды языков совпадают с заголовками колонок в Assets/Translation/Localization.csv
+const SUPPORTED_LANGUAGES : PackedStringArray = ["ru", "en"]
+const FALLBACK_LANGUAGE : String = "en"
+
+var default_language : String = _detect_system_language()
 
 var default_is_tutorial_completed : bool = false
 
@@ -53,7 +57,7 @@ func apply_setting_from_config():
 	var window_mode : int = config_file.get_value("video", "window_mode", default_window_mode)
 	var resolution_mode : int = config_file.get_value("video", "resolution", default_resolution_mode)
 	
-	var language : String = config_file.get_value("language", "language", default_language)
+	var language : String = get_language()
 	
 	apply_settings(master_volume, is_master_volume_mute,
 					sfx_volume, is_sfx_volume_mute,
@@ -115,8 +119,28 @@ func apply_resolution(index : int, window_mode : int):
 	center_window()
 	
 	
-func apply_language(new_language : String):
-	TranslationServer.set_locale(new_language)
+func apply_language(new_language : String) -> void:
+	TranslationServer.set_locale(normalize_language(new_language))
+
+
+## Применяет язык сразу и сохраняет его, чтобы выбор не терялся без кнопки «Применить»
+func set_language(new_language : String) -> void:
+	var language : String = normalize_language(new_language)
+	config_file.set_value("language", "language", language)
+	config_file.save(config_path)
+	apply_language(language)
+
+
+## Старые сохранения хранили "EN"/"RU" — приводим к кодам из CSV ("en"/"ru")
+func normalize_language(language : String) -> String:
+	var code : String = language.strip_edges().to_lower().get_slice("_", 0)
+	if SUPPORTED_LANGUAGES.has(code):
+		return code
+	return FALLBACK_LANGUAGE
+
+
+func _detect_system_language() -> String:
+	return normalize_language(OS.get_locale_language())
 	
 	
 func center_window() -> void:
@@ -163,7 +187,7 @@ func get_resolution() -> int:
 
 
 func get_language() -> String:
-	return config_file.get_value("language", "language", default_language)
+	return normalize_language(config_file.get_value("language", "language", default_language))
 
 	
 func save_settings(master_volume: float, is_master_volume_mute: bool, 

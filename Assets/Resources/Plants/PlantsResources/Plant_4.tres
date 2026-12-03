@@ -10,18 +10,12 @@
 [resource]
 script = ExtResource("1_31iqq")
 plant_grow_stage_textures = Array[CompressedTexture2D]([ExtResource("1_rimto"), ExtResource("2_xk3xt"), ExtResource("3_r2kfn")])
-plant_name = "PLANT_RESOURCE_NAME_4
-"
-plant_cool_name = "PLANT_RESOURCE_COOL_NAME_4
-"
-plant_description = "PLANT_RESOURCE_DESCRIPTION_4
-"
-plant_cool_description = "PLANT_RESOURCE_COOL_DESCRIPTION_4
-"
-plant_smell = "PLANT_RESOURCE_SMELL_4
-"
-plant_energy = "PLANT_RESOURCE_ENERGY_4
-"
+plant_name = "PLANT_RESOURCE_NAME_4"
+plant_cool_name = "PLANT_RESOURCE_COOL_NAME_4"
+plant_description = "PLANT_RESOURCE_DESCRIPTION_4"
+plant_cool_description = "PLANT_RESOURCE_COOL_DESCRIPTION_4"
+plant_smell = "PLANT_RESOURCE_SMELL_4"
+plant_energy = "PLANT_RESOURCE_ENERGY_4"
 plant_leaf = Array[CompressedTexture2D]([ExtResource("5_x8caf")])
 plant_juice_density = Array[CompressedTexture2D]([ExtResource("4_xtg7w")])
 plant_care_stages = Array[int]([0, 2, 1])

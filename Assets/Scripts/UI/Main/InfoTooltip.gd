@@ -7,8 +7,10 @@ class_name InfoTooltip
 var simple_tween: Tween
 
 
+## new_text — ключ перевода (или готовый текст). RichTextLabel сам переводит ключ
+## и обновит его при смене языка.
 func change_text(new_text: String) -> void:
-	info_text.text = new_text
+	info_text.text = new_text.strip_edges()
 
 
 func show_tooltip() -> void:

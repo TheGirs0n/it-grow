@@ -4,17 +4,11 @@
 
 [resource]
 script = ExtResource("1_1r2h8")
-plant_name = "PLANT_RESOURCE_NAME_9
-"
-plant_cool_name = "PLANT_RESOURCE_COOL_NAME_9
-"
-plant_description = "PLANT_RESOURCE_DESCRIPTION_9
-"
-plant_cool_description = "PLANT_RESOURCE_COOL_DESCRIPTION_9
-"
-plant_smell = "PLANT_RESOURCE_SMELL_9
-"
-plant_energy = "PLANT_RESOURCE_ENERGY_9
-"
+plant_name = "PLANT_RESOURCE_NAME_9"
+plant_cool_name = "PLANT_RESOURCE_COOL_NAME_9"
+plant_description = "PLANT_RESOURCE_DESCRIPTION_9"
+plant_cool_description = "PLANT_RESOURCE_COOL_DESCRIPTION_9"
+plant_smell = "PLANT_RESOURCE_SMELL_9"
+plant_energy = "PLANT_RESOURCE_ENERGY_9"
 plant_care_stages = Array[int]([2, 1, 0])
 metadata/_custom_type_script = "uid://yxbu7vekeegj"
