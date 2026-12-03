@@ -54,7 +54,7 @@ restore_defaults_button = NodePath("ButtonsContainer/RestoreDefaults")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=1997296712]
 modulate = Color(0, 0, 0, 1)
-self_modulate = Color(1, 1, 1, 0.333333)
+self_modulate = Color(1, 1, 1, 0.6)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

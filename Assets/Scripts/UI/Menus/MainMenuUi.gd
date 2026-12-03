@@ -7,6 +7,8 @@ class_name MainMenuUI
 @export_group("Buttons")
 @export var exit_button: TextureButton
 
+@onready var _menu_buttons: Control = $VBoxContainer
+
 
 func _ready() -> void:
 	if OS.get_name() == "Web":
@@ -31,6 +33,9 @@ func _on_start_game_pressed() -> void:
 func _on_settings_pressed() -> void:
 	var scene := settings_scene.instantiate() as SettingsUI
 	add_child(scene)
+	# Кнопки меню просвечивали сквозь полупрозрачную панель настроек и путались с её кнопками
+	_menu_buttons.hide()
+	scene.tree_exited.connect(_menu_buttons.show)
 
 
 func _on_exit_pressed() -> void:

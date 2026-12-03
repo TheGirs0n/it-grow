@@ -137,9 +137,10 @@ func load_audio_mute_settings() -> void:
 
 
 func update_volume_text() -> void:
-	master_volume_text.text = str(round(master_slider.value)) + "%"
-	sfx_volume_text.text = str(round(sfx_slider.value)) + "%"
-	music_volume_text.text = str(round(music_slider.value)) + "%"
+	# round() возвращает float и печатался как «50.0%» — выводим целое
+	master_volume_text.text = "%d%%" % roundi(master_slider.value)
+	sfx_volume_text.text = "%d%%" % roundi(sfx_slider.value)
+	music_volume_text.text = "%d%%" % roundi(music_slider.value)
 
 
 func load_display_settings() -> void:
