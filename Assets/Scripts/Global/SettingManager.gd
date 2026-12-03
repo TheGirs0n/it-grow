@@ -208,11 +208,11 @@ func save_settings(master_volume: float, is_master_volume_mute: bool,
 	config_file.set_value("language", "language", language)
 	
 	var error: int = config_file.save(config_path)
-	if error == OK:
-		apply_settings(master_volume, is_master_volume_mute,
-						sfx_volume, is_sfx_volume_mute,
-						music_volume, is_music_volume_mute,
-						window_mode, resolution_mode, language)
-	else:
+	if error != OK:
 		push_error("Failed to save settings: %d" % error)
+	# Применяем даже если файл не записался: игрок должен сразу увидеть свой выбор
+	apply_settings(master_volume, is_master_volume_mute,
+					sfx_volume, is_sfx_volume_mute,
+					music_volume, is_music_volume_mute,
+					window_mode, resolution_mode, language)
 	

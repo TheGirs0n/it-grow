@@ -62,23 +62,16 @@ func button_hovered() -> void:
 
 
 func apply_and_save_settings() -> void:
-	if OS.get_name() == "Web":
-		SettingManager.apply_settings(
-			master_slider.value, master_mute_button.button_pressed,
-			sfx_slider.value, sfx_mute_button.button_pressed,
-			music_slider.value, music_mute_button.button_pressed,
-			current_window_mode_index, current_resolution_mode_index,
-			current_language
-		)
-	# FIX: elif OS.get_name() != "Web" — всегда true если первый if false → else
-	else:
-		SettingManager.save_settings(
-			master_slider.value, master_mute_button.button_pressed,
-			sfx_slider.value, sfx_mute_button.button_pressed,
-			music_slider.value, music_mute_button.button_pressed,
-			current_window_mode_index, current_resolution_mode_index,
-			current_language
-		)
+	# Раньше в веб-сборке настройки только применялись и терялись после перезагрузки
+	# страницы. user:// в браузере хранится в IndexedDB, поэтому сохраняем везде;
+	# оконный режим и разрешение в вебе SettingManager сам не трогает.
+	SettingManager.save_settings(
+		master_slider.value, master_mute_button.button_pressed,
+		sfx_slider.value, sfx_mute_button.button_pressed,
+		music_slider.value, music_mute_button.button_pressed,
+		current_window_mode_index, current_resolution_mode_index,
+		current_language
+	)
 
 
 func restore_defaults() -> void:
