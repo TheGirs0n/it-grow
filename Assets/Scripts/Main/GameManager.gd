@@ -29,6 +29,9 @@ var tutorial_mode: bool = false
 var _main_ui: MainUI
 # Игра закончилась (победа или поражение): таймер дня и пауза по Esc больше не работают
 var _is_game_over: bool = false
+# Открыт экран смены дня: он рисуется поверх меню паузы, поэтому пауза по Esc
+# открывалась бы невидимой, а повторный конец дня открыл бы второй экран
+var _is_day_switching: bool = false
 
 
 func setup(main_ui: MainUI) -> void:
@@ -63,7 +66,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_game_over:
+	if _is_game_over or _is_day_switching:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -136,10 +139,11 @@ func decrease_current_attempts() -> void:
 
 
 func day_timer_end() -> void:
-	if _is_game_over:
+	if _is_game_over or _is_day_switching:
 		return
 	if current_day < max_day:
 		current_day += 1
+		_is_day_switching = true
 		day_timer.paused = true
 		_main_ui.open_day_switcher(current_day)
 	else:
@@ -156,5 +160,6 @@ func _on_game_over_lost() -> void:
 
 
 func _on_day_switcher_close() -> void:
+	_is_day_switching = false
 	new_day_parameters()
 	day_timer.paused = false
