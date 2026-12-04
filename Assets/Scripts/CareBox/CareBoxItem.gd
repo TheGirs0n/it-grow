@@ -25,6 +25,7 @@ func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int):
 				change_mouse_on_item()
 
 func _mouse_enter():
+	HoverHighlight.set_highlighted(sprite, true)
 	if tween:
 		tween.kill()
 		
@@ -34,6 +35,7 @@ func _mouse_enter():
 	tween.tween_property(self, "position", position + mouse_entered_offset, 0.2)
 
 func _mouse_exit():
+	HoverHighlight.set_highlighted(sprite, false)
 	if tween:
 		tween.kill()
 		

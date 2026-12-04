@@ -34,6 +34,8 @@ var _has_second_page: bool = true
 # Размер шрифта страниц из сцены: от него уменьшаем, если текст не влезает
 var _base_font_sizes: Dictionary[RichTextLabel, int] = {}
 
+@onready var _close_button: Button = get_node_or_null("CloseBook") as Button
+
 
 func _ready() -> void:
 	# FIX: применяем экспортируемые стартовые страницы
@@ -43,6 +45,11 @@ func _ready() -> void:
 		_set_spread(current_first_page)
 	for label: RichTextLabel in [first_text, second_text]:
 		_base_font_sizes[label] = label.get_theme_font_size(&"normal_font_size")
+	# Стрелки листания и закрытие книги — плоские кнопки без текстуры наведения
+	for button: Button in [prev_page_button, next_page_button, _close_button]:
+		if button != null:
+			button.mouse_entered.connect(func() -> void: HoverHighlight.set_highlighted(button, true))
+			button.mouse_exited.connect(func() -> void: HoverHighlight.set_highlighted(button, false))
 
 
 func _notification(what: int) -> void:

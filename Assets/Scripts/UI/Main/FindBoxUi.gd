@@ -17,6 +17,7 @@ var _main_ui: MainUI
 
 @onready var _move_box: Button = $MoveBox
 @onready var _magnifier: FindBoxItem = $BoxTexture/MagnifierUi
+@onready var _box_texture: TextureRect = $BoxTexture
 
 
 func _ready() -> void:
@@ -76,6 +77,8 @@ func _on_find_book_pressed() -> void:
 
 
 func _on_move_box_mouse_entered() -> void:
+	# Подсвечиваем ящик и в открытом состоянии: ручка его и закрывает
+	HoverHighlight.set_highlighted(_box_texture, true)
 	if is_open:
 		return
 	if simple_tween:
@@ -87,6 +90,7 @@ func _on_move_box_mouse_entered() -> void:
 
 
 func _on_move_box_mouse_exited() -> void:
+	HoverHighlight.set_highlighted(_box_texture, false)
 	if is_open:
 		return
 	if simple_tween:

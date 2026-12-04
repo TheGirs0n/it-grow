@@ -25,6 +25,7 @@ func _gui_input(event: InputEvent) -> void:
 				change_mouse_on_item()
 
 func _mouse_enter():
+	HoverHighlight.set_highlighted(texture, true)
 	if tween:
 		tween.kill()
 		
@@ -34,6 +35,7 @@ func _mouse_enter():
 	tween.tween_property(self, "position", original_position + mouse_entered_offset, 0.2)
 
 func _mouse_exit():
+	HoverHighlight.set_highlighted(texture, false)
 	if tween:
 		tween.kill()
 		

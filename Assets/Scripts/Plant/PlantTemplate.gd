@@ -32,6 +32,23 @@ func setup(main_ui: MainUI) -> void:
 
 func _ready() -> void:
 	load_data_from_resource()
+	# Подключаем в коде, а не в сценах: базовый класс общий для всех Plant_N.tscn,
+	# и новый цветок получит подсветку без правки его сцены
+	mouse_entered.connect(_on_mouse_entered)
+	mouse_exited.connect(_on_mouse_exited)
+
+
+func _on_mouse_entered() -> void:
+	HoverHighlight.set_highlighted(plant_texture, true)
+
+
+func _on_mouse_exited() -> void:
+	HoverHighlight.set_highlighted(plant_texture, false)
+
+
+## Круг осмотра закрывает цветок, и mouse_exited не придёт, пока мышь над интерфейсом
+func _clear_highlight_under_overlay() -> void:
+	HoverHighlight.set_highlighted(plant_texture, false)
 
 
 func load_data_from_resource() -> void:
@@ -83,6 +100,7 @@ func _handle_click_growing() -> void:
 		return
 
 	if not _main_ui.find_box_circle_center_add.visible:
+		_clear_highlight_under_overlay()
 		EventBus.find_box_center_add_show.emit(self)
 
 
@@ -98,6 +116,7 @@ func _handle_click_grown() -> void:
 		return
 
 	if not _main_ui.find_box_circle_center_add.visible:
+		_clear_highlight_under_overlay()
 		EventBus.find_box_center_full_grow_show.emit(self)
 
 

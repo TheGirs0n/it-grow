@@ -9,6 +9,7 @@ func _ready() -> void:
 	original_position = position
 
 func _mouse_enter():
+	HoverHighlight.set_highlighted(self, true)
 	if tween:
 		tween.kill()
 		
@@ -18,6 +19,7 @@ func _mouse_enter():
 	tween.tween_property(self, "position", original_position + mouse_entered_offset, 0.2)
 
 func _mouse_exit():
+	HoverHighlight.set_highlighted(self, false)
 	if tween:
 		tween.kill()
 		
