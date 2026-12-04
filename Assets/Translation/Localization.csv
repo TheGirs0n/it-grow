@@ -136,12 +136,13 @@ UI_LOSE_SCREEN_TEXT;ПОРАЖЕНИЕ;LOSE
 UI_WIN_SCREEN_TEXT;ПОБЕДА;WIN
 UI_TO_MENU_TEXT;В МЕНЮ;GO TO MENU
 TUTORIAL_INTRO;Привет! Это твой первый цветок. Давай вместе научимся за ним ухаживать.;Hi! This is your first flower. Let's learn how to take care of it together.
-TUTORIAL_INVESTIGATE;Сначала изучи цветок. Потяни за ящик инструментов и осмотри цветок (например, лупой).;First, examine the flower. Pull out the tool box and inspect the flower (for example, with the magnifier).
-TUTORIAL_BOOK_TIP;Инструменты подсказывают свойства цветка. Сверяй их с книгой ухода, чтобы понять, что ему нужно.;The tools reveal the flower's traits. Compare them with the care book to find out what it needs.
+TUTORIAL_INVESTIGATE;Сначала изучи цветок. Выдвини ящик с инструментами, возьми лупу и нажми ею на цветок.;First, examine the flower. Pull out the tool box, take the magnifier and click the flower with it.
+TUTORIAL_TOOLS_TIP;Лупа показывает листья, а нож – сок. Нажми на сам цветок: появятся нос, чтобы узнать его запах, и мозг, чтобы почувствовать его энергию.;The magnifier shows the leaves and the knife shows the sap. Click the flower itself to bring up the nose to learn its smell and the brain to sense its energy.
+TUTORIAL_BOOKS_TIP;В ящике лежат две книги. По атласу мисс Мэйпл узнай цветок по его приметам, а в дневнике бабушки прочитай, как за ним ухаживать.;The box holds two books. Use Miss Maple's atlas to identify the flower by its traits, then read Grandma's diary to learn how to care for it.
 TUTORIAL_CARE_WATERING;Возьми лейку и полей цветок – затем нажми на него.;Take the watering can and water the flower – then click on it.
 TUTORIAL_CARE_RAKE;Возьми грабли и взрыхли землю – затем нажми на цветок.;Take the rake and loosen the soil – then click on the flower.
 TUTORIAL_CARE_FERTILIZER;Возьми удобрение и подкорми цветок – затем нажми на него.;Take the fertilizer and feed the flower – then click on it.
-TUTORIAL_OUTRO;Отлично получается! Дальше справишься сам – доведи цветок до конца, пока идёт день.;Great job! You can handle the rest – finish growing the flower before the day ends.
+TUTORIAL_OUTRO;Отлично получается! Дальше справишься сама – доведи цветок до конца, пока идёт день.;Great job! You can handle the rest – finish growing the flower before the day ends.
 ;;
 TUTORIAL_NEXT;ДАЛЕЕ;NEXT
 TUTORIAL_SKIP;ПРОПУСТИТЬ ОБУЧЕНИЕ;SKIP TUTORIAL

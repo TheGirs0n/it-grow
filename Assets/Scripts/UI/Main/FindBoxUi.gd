@@ -18,6 +18,8 @@ var _main_ui: MainUI
 @onready var _move_box: Button = $MoveBox
 @onready var _magnifier: FindBoxItem = $BoxTexture/MagnifierUi
 @onready var _box_texture: TextureRect = $BoxTexture
+@onready var _care_book: Button = $BoxTexture/CareBookOpen
+@onready var _find_book: Button = $BoxTexture/FindBookOpen
 
 
 func _ready() -> void:
@@ -124,6 +126,16 @@ func get_handle() -> Control:
 ## Лупа в ящике — следующая цель стрелки, когда ящик открыт
 func get_magnifier() -> Control:
 	return _magnifier
+
+
+## Дневник бабушки (уход) — обучение показывает на книги стрелкой
+func get_care_book() -> Control:
+	return _care_book
+
+
+## Атлас мисс Мэйпл (определение цветка)
+func get_find_book() -> Control:
+	return _find_book
 
 
 ## Блокирует/разблокирует открытие ящика. Обучение запирает его на фазе ухода,

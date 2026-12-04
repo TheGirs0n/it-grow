@@ -6,7 +6,8 @@ class_name TutorialController
 ## Шаги:
 ##   INTRO        — вступление, кнопка «Далее»;
 ##   INVESTIGATE  — осмотр цветка любым инструментом поиска (ждём EventBus.plant_inspected);
-##   BOOK_TIP     — подсказка про книги, кнопка «Далее»;
+##   TOOLS_TIP    — что показывает каждый способ осмотра (лупа, нож, нос, мозг), кнопка «Далее»;
+##   BOOKS_TIP    — зачем нужны атлас и дневник бабушки, кнопка «Далее»;
 ##   CARE         — уход по реальной последовательности цветка (EventBus.plant_care_stage_completed);
 ##   OUTRO        — финал, кнопка «Далее» → управление возвращается обычной игре.
 ##
@@ -16,8 +17,9 @@ class_name TutorialController
 ## и подключения к EventBus снимаются вместе с ним — висящих корутин не остаётся.
 ## Тексты — ключи из Localization.csv: RichTextLabel и кнопки переводят их сами,
 ## поэтому смена языка в паузе сразу меняет и текст обучения.
+## Пока открыта книга, обучение прячется, чтобы не закрывать её страницы.
 
-enum Step { NONE, INTRO, INVESTIGATE, BOOK_TIP, CARE, OUTRO }
+enum Step { NONE, INTRO, INVESTIGATE, TOOLS_TIP, BOOKS_TIP, CARE, OUTRO }
 
 const BUBBLE_TEX_PATH: String = "res://Assets/Sprites/UI/Tooltip/подложка под текст.png"
 const ARROW_TEX_PATH: String = "res://Assets/Sprites/UI/Menus/Pause/стрелочка.png"
@@ -29,6 +31,7 @@ const BUTTON_FONT_PATH: String = "res://Assets/Fonts/ofont.ru_Gnocchi.ttf"
 
 ## Панель подсказки — в правом верхнем углу: не закрывает счётчик дня, попытки,
 ## ящики с инструментами слева и цветок в центре.
+## PANEL_SIZE — минимальный размер: длинный текст растягивает панель вниз.
 const PANEL_SIZE: Vector2 = Vector2(500.0, 150.0)
 const PANEL_MARGIN: Vector2 = Vector2(16.0, 104.0)
 ## Рамка из текстуры подсказки рисуется как 9-patch в уменьшенном масштабе:
@@ -39,6 +42,8 @@ const FRAME_PATCH_MARGIN_Y: int = 110
 const TEXT_FONT_SIZE: int = 20
 const TEXT_COLOR: Color = Color(0.17, 0.15, 0.14)
 const TEXT_PADDING: Vector2 = Vector2(42.0, 20.0)
+## Зазор между текстом и строкой с кнопкой «Далее»
+const TEXT_BUTTON_GAP: float = 8.0
 
 const NEXT_BUTTON_SIZE: Vector2 = Vector2(112.0, 48.0)
 const SKIP_BUTTON_SIZE: Vector2 = Vector2(200.0, 85.0)
@@ -81,7 +86,9 @@ var _panel: Control
 var _label: RichTextLabel
 var _next_button: TextureButton
 var _skip_button: TextureButton
+var _frame: NinePatchRect
 var _arrow: TextureRect
+var _arrow_enabled: bool = false
 var _arrow_time: float = 0.0
 
 
@@ -102,10 +109,15 @@ func begin(main_ui: MainUI) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _arrow.visible:
+	if _root == null:
+		return
+	_root.visible = not _is_manual_open()
+	if not _arrow_enabled:
 		return
 	var target: Rect2 = _get_arrow_target()
-	if target.size == Vector2.ZERO:
+	# Цель может пропасть (цветок закрыт кругом осмотра) — тогда стрелку прячем
+	_arrow.visible = target.size != Vector2.ZERO
+	if not _arrow.visible:
 		return
 	_arrow_time += delta
 	var bob: float = (sin(_arrow_time * ARROW_BOB_SPEED * TAU * 0.5) + 1.0) * 0.5 * ARROW_BOB_HEIGHT
@@ -126,7 +138,7 @@ func _wire_events() -> void:
 
 func _on_plant_inspected() -> void:
 	if _step == Step.INVESTIGATE:
-		_enter_step(Step.BOOK_TIP)
+		_enter_step(Step.TOOLS_TIP)
 
 
 func _on_plant_care_stage_completed() -> void:
@@ -153,7 +165,9 @@ func _on_next_pressed() -> void:
 	match _step:
 		Step.INTRO:
 			_enter_step(Step.INVESTIGATE)
-		Step.BOOK_TIP:
+		Step.TOOLS_TIP:
+			_enter_step(Step.BOOKS_TIP)
+		Step.BOOKS_TIP:
 			_enter_step(Step.CARE)
 		Step.OUTRO:
 			_finish()
@@ -176,12 +190,15 @@ func _enter_step(step: Step) -> void:
 		Step.INTRO:
 			# Пока игрок читает вступление, инструменты ухода не должны тратить попытки
 			_main_ui.care_box_ui.disable_input_for_items()
-			_show_text("TUTORIAL_INTRO", true)
+			_show_text("TUTORIAL_INTRO", true, false)
 		Step.INVESTIGATE:
 			_main_ui.care_box_ui.disable_input_for_items()
-			_show_text("TUTORIAL_INVESTIGATE", false)
-		Step.BOOK_TIP:
-			_show_text("TUTORIAL_BOOK_TIP", true)
+			_show_text("TUTORIAL_INVESTIGATE", false, true)
+		Step.TOOLS_TIP:
+			# Стрелка на цветок: нос и мозг появляются по клику на сам цветок
+			_show_text("TUTORIAL_TOOLS_TIP", true, true)
+		Step.BOOKS_TIP:
+			_show_text("TUTORIAL_BOOKS_TIP", true, true)
 		Step.CARE:
 			# Закрываем и запираем ящик, чтобы игрок не отключил инструменты ухода, открыв его
 			_main_ui.find_box_ui.close_box()
@@ -193,20 +210,23 @@ func _enter_step(step: Step) -> void:
 			_show_care_step()
 		Step.OUTRO:
 			_restore_game_input()
-			_show_text("TUTORIAL_OUTRO", true)
+			_show_text("TUTORIAL_OUTRO", true, false)
 
 
 func _show_care_step() -> void:
 	var care_type: GlobalEnums.PLANT_CARE_TYPE = _care_sequence[_care_index]
 	_main_ui.care_box_ui.set_only_enabled(care_type)
-	_show_text(_care_text_key(care_type), false)
+	_show_text(_care_text_key(care_type), false, true)
 
 
-func _show_text(key: String, with_next_button: bool) -> void:
+func _show_text(key: String, with_next_button: bool, with_arrow: bool) -> void:
 	_label.text = key
 	_next_button.visible = with_next_button
-	_arrow.visible = not with_next_button
+	_arrow_enabled = with_arrow
+	# Видимость стрелки выставит _process, когда найдётся её цель
+	_arrow.visible = false
 	_arrow_time = 0.0
+	_layout_panel()
 
 
 ## Куда смотрит стрелка сейчас: ведём игрока по цепочке «инструмент → цветок»
@@ -219,6 +239,17 @@ func _get_arrow_target() -> Rect2:
 			if find_box.is_open:
 				return _control_rect(find_box.get_magnifier())
 			return _control_rect(find_box.get_handle())
+		Step.TOOLS_TIP:
+			# Круг с носом и мозгом уже открыт — на цветок больше показывать незачем
+			if _main_ui.find_box_circle_center_add.visible:
+				return Rect2()
+			return _plant_rect()
+		Step.BOOKS_TIP:
+			var find_box: FindBoxUI = _main_ui.find_box_ui
+			if not find_box.is_open:
+				return _control_rect(find_box.get_handle())
+			# Одна стрелка на обе книги: они стоят рядом в ящике
+			return _control_rect(find_box.get_care_book()).merge(_control_rect(find_box.get_find_book()))
 		Step.CARE:
 			var care_box: CareBoxUI = _main_ui.care_box_ui
 			if care_box.current_care_box_item != null:
@@ -238,6 +269,10 @@ func _care_text_key(care_type: GlobalEnums.PLANT_CARE_TYPE) -> String:
 		GlobalEnums.PLANT_CARE_TYPE.FERTILIZER:
 			return "TUTORIAL_CARE_FERTILIZER"
 	return ""
+
+
+func _is_manual_open() -> bool:
+	return _main_ui.care_manual.visible or _main_ui.find_manual.visible
 
 
 # --- Завершение ---
@@ -335,25 +370,21 @@ func _build_panel() -> void:
 	_panel.offset_bottom = PANEL_MARGIN.y + PANEL_SIZE.y
 	_root.add_child(_panel)
 
-	var frame: NinePatchRect = NinePatchRect.new()
-	frame.texture = load(BUBBLE_TEX_PATH) as Texture2D
-	frame.patch_margin_left = FRAME_PATCH_MARGIN_X
-	frame.patch_margin_right = FRAME_PATCH_MARGIN_X
-	frame.patch_margin_top = FRAME_PATCH_MARGIN_Y
-	frame.patch_margin_bottom = FRAME_PATCH_MARGIN_Y
-	frame.size = PANEL_SIZE / FRAME_SCALE
-	frame.scale = Vector2(FRAME_SCALE, FRAME_SCALE)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(frame)
+	_frame = NinePatchRect.new()
+	_frame.texture = load(BUBBLE_TEX_PATH) as Texture2D
+	_frame.patch_margin_left = FRAME_PATCH_MARGIN_X
+	_frame.patch_margin_right = FRAME_PATCH_MARGIN_X
+	_frame.patch_margin_top = FRAME_PATCH_MARGIN_Y
+	_frame.patch_margin_bottom = FRAME_PATCH_MARGIN_Y
+	_frame.scale = Vector2(FRAME_SCALE, FRAME_SCALE)
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(_frame)
 
 	_label = RichTextLabel.new()
 	_label.bbcode_enabled = true
 	_label.scroll_active = false
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.position = TEXT_PADDING
-	_label.size = Vector2(
-		PANEL_SIZE.x - TEXT_PADDING.x * 2.0,
-		PANEL_SIZE.y - TEXT_PADDING.y - NEXT_BUTTON_SIZE.y - 8.0)
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.add_theme_font_override("normal_font", load(TEXT_FONT_PATH) as Font)
 	_label.add_theme_font_size_override("normal_font_size", TEXT_FONT_SIZE)
@@ -361,9 +392,35 @@ func _build_panel() -> void:
 	_panel.add_child(_label)
 
 	_next_button = _make_button("TUTORIAL_NEXT", NEXT_BUTTON_SIZE, BUTTON_FONT_SIZE)
-	_next_button.position = PANEL_SIZE - NEXT_BUTTON_SIZE - Vector2(TEXT_PADDING.x, 12.0)
 	_next_button.pressed.connect(_on_next_pressed)
 	_panel.add_child(_next_button)
+	_layout_panel()
+
+
+func _notification(what: int) -> void:
+	# Перевод другой длины — пересчитываем высоту панели (RichTextLabel переводит текст сам)
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _label != null:
+		_layout_panel.call_deferred()
+
+
+## Подгоняет высоту панели под текст: короткие подсказки — компактная панель,
+## длинные (например, про все инструменты) растягивают её вниз, а не обрезаются.
+func _layout_panel() -> void:
+	var text_width: float = PANEL_SIZE.x - TEXT_PADDING.x * 2.0
+	# Под кнопку «Далее» резервируем строку снизу, без неё — обычный отступ
+	var bottom_space: float = TEXT_PADDING.y
+	if _next_button.visible:
+		bottom_space = NEXT_BUTTON_SIZE.y + TEXT_BUTTON_GAP
+	var min_text_height: float = PANEL_SIZE.y - TEXT_PADDING.y - bottom_space
+
+	_label.size = Vector2(text_width, min_text_height)
+	var text_height: float = maxf(min_text_height, _label.get_content_height())
+	var panel_height: float = TEXT_PADDING.y + text_height + bottom_space
+
+	_label.size = Vector2(text_width, text_height)
+	_panel.offset_bottom = _panel.offset_top + panel_height
+	_frame.size = Vector2(PANEL_SIZE.x, panel_height) / FRAME_SCALE
+	_next_button.position = Vector2(PANEL_SIZE.x, panel_height) - NEXT_BUTTON_SIZE - Vector2(TEXT_PADDING.x, 12.0)
 
 
 func _build_skip_button() -> void:
