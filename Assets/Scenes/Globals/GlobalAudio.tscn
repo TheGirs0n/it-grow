@@ -18,6 +18,8 @@
 [ext_resource type="AudioStream" uid="uid://d1eid8y5l0xdl" path="res://Assets/Audio/watering_use2.mp3" id="15_i0owu"]
 [ext_resource type="AudioStream" uid="uid://dnrc34h16uv8l" path="res://Assets/Audio/watering_take2.mp3" id="16_l68bw"]
 [ext_resource type="AudioStream" uid="uid://213blx5mp8yi" path="res://Assets/Audio/sweet potato star2.mp3" id="18_lm2kk"]
+[ext_resource type="AudioStream" uid="uid://byoujrcblco88" path="res://Assets/Audio/menu_theme.ogg" id="19_menu"]
+[ext_resource type="AudioStream" uid="uid://2ak3iq1xxlbu" path="res://Assets/Audio/greenhouse_ambience.ogg" id="20_amb"]
 
 [node name="GlobalAudio" type="Node" unique_id=1322055415]
 process_mode = 3
@@ -93,6 +95,14 @@ bus = &"Music"
 
 [node name="MainTheme" type="AudioStreamPlayer" parent="." unique_id=1877833767]
 stream = ExtResource("18_lm2kk")
+bus = &"Music"
+
+[node name="MenuTheme" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("19_menu")
+bus = &"Music"
+
+[node name="Ambience" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("20_amb")
 bus = &"Music"
 
 [node name="ButtonHovered" type="AudioStreamPlayer" parent="." unique_id=1947306839]

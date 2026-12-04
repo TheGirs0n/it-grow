@@ -13,6 +13,8 @@ class_name MainMenuUI
 func _ready() -> void:
 	if OS.get_name() == "Web":
 		exit_button.hide()
+	# И при запуске, и при выходе из игры в меню: игровая тема сменяется музыкой меню
+	GlobalAudio.play_menu_theme()
 
 
 func button_hovered() -> void:
